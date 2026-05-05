@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login — E-Bulletin</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .login-wrapper {
+      min-height: calc(100vh - 66px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem 1rem;
+      position: relative;
+      z-index: 1;
+    }
+    .login-box { width: 100%; max-width: 420px; }
+
+    .login-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2.5rem;
+      box-shadow: var(--shadow-md);
+    }
+
+    .login-icon {
+      width: 60px;
+      height: 60px;
+      background: var(--accent-pale);
+      border: 1.5px solid rgba(123,79,46,0.3);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--accent);
+      margin-bottom: 1.5rem;
+      letter-spacing: 0.02em;
+    }
+
+    .login-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.6rem;
+      font-weight: 800;
+      margin-bottom: 0.4rem;
+      color: var(--text);
+    }
+    .login-title span { color: var(--accent); }
+    .login-sub { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 2rem; font-weight: 500; }
+
+    .login-form { display: flex; flex-direction: column; gap: 1.1rem; }
+
+    .password-wrap { position: relative; }
+    .password-wrap input { padding-right: 44px; }
+    .toggle-pw {
+      position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+      background: none; border: none; cursor: pointer; font-size: 0.85rem;
+      color: var(--text-dim); padding: 4px; transition: color 0.2s;
+      font-weight: 700; font-family: 'Nunito', sans-serif;
+    }
+    .toggle-pw:hover { color: var(--accent); }
+
+    .login-btn { width: 100%; justify-content: center; padding: 13px; font-size: 0.95rem; margin-top: 0.5rem; }
+
+    .hint-box {
+      margin-top: 1.5rem;
+      background: var(--accent-pale);
+      border: 1px solid rgba(123,79,46,0.2);
+      border-radius: var(--radius-sm);
+      padding: 1rem 1.25rem;
+    }
+    .hint-box p { font-size: 0.83rem; color: var(--text-muted); line-height: 1.7; font-weight: 600; }
+    .hint-box code {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 0.85rem;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .back-link { text-align: center; margin-top: 1.5rem; font-size: 0.88rem; color: var(--text-dim); font-weight: 600; }
+    .back-link a { color: var(--accent); text-decoration: none; }
+    .back-link a:hover { text-decoration: underline; }
+
+    .error-msg {
+      background: rgba(180,60,60,0.08);
+      border: 1.5px solid rgba(180,60,60,0.2);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 0.87rem;
+      color: #b43c3c;
+      display: none;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo"><span>E-Bulletin</span></a>
+  <ul class="nav-links">
+    <li><a href="index.html">Board</a></li>
+    <li><a href="login.html" class="active">Login</a></li>
+  </ul>
+</nav>
+
+<div class="login-wrapper">
+  <div class="login-box">
+    <div class="login-card">
+      <div class="login-icon">EB</div>
+      <div class="login-title">Admin <span>Login</span></div>
+      <div class="login-sub">Sign in to manage notices and categories</div>
+
+      <div class="error-msg" id="errorMsg"></div>
+
+      <div class="login-form">
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="username" placeholder="Enter admin username" autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <div class="password-wrap">
+            <input type="password" id="password" placeholder="Enter password" autocomplete="current-password"
+              onkeydown="if(event.key==='Enter') handleLogin()">
+            <button class="toggle-pw" onclick="togglePw()" tabindex="-1">Show</button>
+          </div>
+        </div>
+        <button class="btn btn-primary login-btn" onclick="handleLogin()">
+          Sign In as Admin
+        </button>
+      </div>
+
+
+    </div>
+    <div class="back-link"><a href="index.html">← Back to Notice Board</a></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script src="app.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    if (isAdmin()) location.href = 'admin.html';
+  });
+
+  function togglePw() {
+    const pw = document.getElementById('password');
+    const btn = document.querySelector('.toggle-pw');
+    if (pw.type === 'password') {
+      pw.type = 'text';
+      btn.textContent = 'Hide';
+    } else {
+      pw.type = 'password';
+      btn.textContent = 'Show';
+    }
+  }
+
+  function handleLogin() {
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+    const errEl = document.getElementById('errorMsg');
+
+    if (!username || !password) {
+      errEl.textContent = 'Please fill in both fields.';
+      errEl.style.display = 'block'; return;
+    }
+
+    if (username === ADMIN.username && password === ADMIN.password) {
+      setSession({ username, role: 'admin' });
+      toast('Welcome back, Admin!');
+      setTimeout(() => location.href = 'admin.html', 900);
+    } else {
+      errEl.textContent = 'Invalid username or password.';
+      errEl.style.display = 'block';
+      document.getElementById('password').value = '';
+      document.getElementById('password').focus();
+    }
+  }
+</script>
+</body>
+</html>

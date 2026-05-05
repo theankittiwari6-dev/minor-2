@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>E-Bulletin — Digital Notice Board</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .hero {
+      text-align: center;
+      padding: 3.5rem 1rem 2.5rem;
+    }
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent-pale);
+      border: 1px solid rgba(123,79,46,0.25);
+      color: var(--accent);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 5px 14px;
+      border-radius: 20px;
+      margin-bottom: 1.2rem;
+    }
+    .hero h1 {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 800;
+      line-height: 1.15;
+      margin-bottom: 0.75rem;
+      color: var(--text);
+    }
+    .hero h1 span { color: var(--accent); }
+    .hero p { color: var(--text-muted); font-size: 1rem; max-width: 480px; margin: 0 auto 1.75rem; font-weight: 500; }
+    .hero-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+    .stats-bar { display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap; margin-bottom: 2rem; }
+    .stat {
+      text-align: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 0.85rem 1.75rem;
+      min-width: 110px;
+      box-shadow: var(--shadow);
+    }
+    .stat-num { font-family: 'Playfair Display', serif; font-size: 1.6rem; font-weight: 800; color: var(--accent); }
+    .stat-label { font-size: 0.75rem; color: var(--text-dim); margin-top: 2px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+
+    .filter-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1rem; }
+    .filter-tab {
+      padding: 6px 15px;
+      border-radius: 20px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: 'Nunito', sans-serif;
+      box-shadow: 0 1px 4px rgba(123,79,46,0.06);
+    }
+    .filter-tab:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-pale); }
+    .filter-tab.active { background: var(--accent); color: white; border-color: var(--accent); box-shadow: 0 3px 10px rgba(123,79,46,0.25); }
+
+    /* Section divider */
+    .section-divider {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+    }
+    .section-divider::before, .section-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+    .section-divider span {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo"><span>E-Bulletin</span></a>
+  <ul class="nav-links">
+    <li><a href="index.html" class="active">Board</a></li>
+    <li><a href="admin.html" id="adminNavLink" style="display:none">Admin <span class="nav-badge">A</span></a></li>
+    <li><a href="login.html" id="loginNavLink" class="btn btn-ghost" style="padding:6px 14px">Admin Login</a></li>
+    <li><button id="logoutBtn" class="btn btn-ghost btn-sm" style="display:none">Logout</button></li>
+  </ul>
+</nav>
+
+<div class="page-wrapper">
+  <div class="hero">
+    <div class="hero-eyebrow">Digital Notice Board</div>
+    <h1>Stay Updated with <span>Every Notice</span></h1>
+    <p>Your college's central hub for announcements, exam schedules, events, and more.</p>
+    <div class="hero-actions" id="heroActions"></div>
+  </div>
+
+  <div class="stats-bar" id="statsBar"></div>
+
+  <div id="notices">
+    <div class="search-bar">
+      <input type="text" id="searchInput" placeholder="Search notices by title..." />
+      <select id="categoryFilter"><option value="">All Categories</option></select>
+      <select id="typeFilter">
+        <option value="">All Types</option>
+        <option value="image">Image</option>
+        <option value="text">Text</option>
+        <option value="voice">Voice</option>
+        <option value="video">Video</option>
+      </select>
+      <select id="sortFilter">
+        <option value="newest">Newest First</option>
+        <option value="oldest">Oldest First</option>
+        <option value="expiry">Expiring Soon</option>
+      </select>
+    </div>
+
+    <div class="filter-tabs" id="filterTabs" style="margin-top:1rem"></div>
+
+    <div class="section-divider"><span>Notices</span></div>
+
+    <div class="notices-grid" id="noticesGrid"></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script src="app.js"></script>
+<script>
+  function loadStats() {
+    const notices = getVisibleNotices();
+    const today = notices.filter(n => new Date(n.createdAt).toDateString() === new Date().toDateString()).length;
+    const cats = [...new Set(notices.map(n => n.category))].length;
+    document.getElementById('statsBar').innerHTML = `
+      <div class="stat"><div class="stat-num">${notices.length}</div><div class="stat-label">Active Notices</div></div>
+      <div class="stat"><div class="stat-num">${cats}</div><div class="stat-label">Categories</div></div>
+      <div class="stat"><div class="stat-num">${today}</div><div class="stat-label">Today</div></div>
+    `;
+  }
+
+  function loadCategoryFilters() {
+    const sel = document.getElementById('categoryFilter');
+    CATEGORIES.forEach(c => {
+      const opt = document.createElement('option');
+      opt.value = c; opt.textContent = c;
+      sel.appendChild(opt);
+    });
+
+    const tabs = document.getElementById('filterTabs');
+    tabs.innerHTML = `<button class="filter-tab active" data-cat="">All</button>` +
+      CATEGORIES.map(c => `<button class="filter-tab" data-cat="${c}">${c}</button>`).join('');
+
+    tabs.querySelectorAll('.filter-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabs.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('categoryFilter').value = btn.dataset.cat;
+        renderNotices();
+      });
+    });
+  }
+
+  function renderNotices() {
+    const search = document.getElementById('searchInput').value.toLowerCase();
+    const cat = document.getElementById('categoryFilter').value;
+    const type = document.getElementById('typeFilter').value;
+    const sort = document.getElementById('sortFilter').value;
+
+    let notices = getVisibleNotices();
+    if (search) notices = notices.filter(n => n.title.toLowerCase().includes(search) || (n.description || '').toLowerCase().includes(search));
+    if (cat)  notices = notices.filter(n => n.category === cat);
+    if (type) notices = notices.filter(n => n.type === type);
+
+    if (sort === 'newest') notices.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    else if (sort === 'oldest') notices.sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+    else if (sort === 'expiry') notices.sort((a, b) => {
+      if (!a.expiryDate) return 1; if (!b.expiryDate) return -1;
+      return new Date(a.expiryDate) - new Date(b.expiryDate);
+    });
+
+    const grid = document.getElementById('noticesGrid');
+    if (notices.length === 0) {
+      grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+        <div class="icon">—</div>
+        <h3>No notices found</h3>
+        <p>Try adjusting your filters or check back later.</p>
+      </div>`;
+    } else {
+      grid.innerHTML = notices.map(n => renderNoticeCard(n)).join('');
+    }
+    loadStats();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const actions = document.getElementById('heroActions');
+    if (isAdmin()) {
+      actions.innerHTML = `<a href="upload.html" class="btn btn-primary">Post a Notice</a>`;
+    } else {
+      actions.innerHTML = `<a href="#notices" class="btn btn-ghost">Browse Notices</a>`;
+    }
+  });
+
+  document.getElementById('searchInput').addEventListener('input', renderNotices);
+  document.getElementById('categoryFilter').addEventListener('change', renderNotices);
+  document.getElementById('typeFilter').addEventListener('change', renderNotices);
+  document.getElementById('sortFilter').addEventListener('change', renderNotices);
+
+  loadCategoryFilters();
+  renderNotices();
+</script>
+</body>
+</html>

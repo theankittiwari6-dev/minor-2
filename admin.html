@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard — E-Bulletin</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 1.25rem;
+      display: flex; flex-direction: column; gap: 6px; transition: all 0.2s;
+    }
+    .stat-card:hover { border-color: var(--accent-light); transform: translateY(-2px); }
+    .stat-card .icon { font-size: 0.75rem; font-weight: 700; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.06em; }
+    .stat-card .num { font-family: 'Playfair Display', serif; font-size: 2rem; font-weight: 800; line-height: 1; }
+    .stat-card .label { font-size: 0.8rem; color: var(--text-muted); }
+    .stat-card.accent .num { color: var(--accent); }
+    .stat-card.danger .num  { color: #b43c3c; }
+    .stat-card.success .num { color: #4a7c45; }
+    .stat-card.warn .num    { color: #b8860b; }
+
+    .admin-section {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden; margin-bottom: 1.5rem;
+    }
+    .admin-section-header {
+      padding: 1rem 1.5rem; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+    }
+    .admin-section-header h2 { font-family: 'Playfair Display', serif; font-size: 1rem; font-weight: 700; }
+
+    .notice-table { width: 100%; border-collapse: collapse; }
+    .notice-table th {
+      text-align: left; padding: 10px 16px; font-size: 0.75rem; font-weight: 600;
+      color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border); background: var(--surface2);
+    }
+    .notice-table td {
+      padding: 12px 16px; border-bottom: 1px solid var(--border);
+      font-size: 0.88rem; vertical-align: middle;
+    }
+    .notice-table tr:last-child td { border-bottom: none; }
+    .notice-table tr:hover td { background: var(--surface2); }
+
+    .status-chip {
+      font-size: 0.72rem; font-weight: 600; padding: 3px 8px;
+      border-radius: 20px; text-transform: uppercase; letter-spacing: 0.03em;
+    }
+    .status-active    { background: rgba(74,124,69,0.15); color: #4a7c45; }
+    .status-expired   { background: rgba(180,60,60,0.15); color: #b43c3c; }
+    .status-scheduled { background: rgba(184,134,11,0.15); color: #b8860b; }
+
+    .cat-list { display: flex; flex-wrap: wrap; gap: 8px; padding: 1.25rem 1.5rem; }
+    .cat-chip {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 20px; padding: 5px 12px; font-size: 0.85rem; font-weight: 500;
+    }
+    .cat-chip .remove-cat {
+      background: none; border: none; color: var(--text-dim);
+      cursor: pointer; font-size: 0.9rem; padding: 0; line-height: 1; transition: color 0.2s;
+    }
+    .cat-chip .remove-cat:hover { color: #b43c3c; }
+
+    .add-cat-row { display: flex; gap: 8px; padding: 0 1.5rem 1.25rem; }
+    .add-cat-row input { flex: 1; }
+
+    .admin-search {
+      display: flex; gap: 8px; padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .admin-search input { flex: 1; min-width: 180px; }
+    .admin-search select { width: auto; min-width: 130px; }
+
+    .no-data { text-align: center; padding: 3rem; color: var(--text-dim); font-size: 0.9rem; }
+    .no-data .icon { font-size: 1.5rem; margin-bottom: 0.5rem; color: var(--text-dim); }
+
+    @media (max-width: 700px) {
+      .notice-table thead { display: none; }
+      .notice-table tr { display: block; padding: 10px 0; }
+      .notice-table td { display: flex; justify-content: space-between; padding: 6px 16px; border: none; }
+      .notice-table td::before { content: attr(data-label); color: var(--text-dim); font-size: 0.78rem; }
+    }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-logo"><span>E-Bulletin</span></a>
+  <ul class="nav-links">
+    <li><a href="index.html">Board</a></li>
+    <li><a href="upload.html">Upload</a></li>
+    <li><a href="admin.html" class="active">Admin <span class="nav-badge">A</span></a></li>
+    <li><button id="logoutBtn" class="btn btn-ghost btn-sm" style="display:none">Logout</button></li>
+  </ul>
+</nav>
+
+<div class="page-wrapper">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Admin <span>Dashboard</span></div>
+      <div style="color:var(--text-muted);font-size:0.9rem;margin-top:4px">Manage all notices and categories</div>
+    </div>
+    <a href="upload.html" class="btn btn-primary">Post Notice</a>
+  </div>
+
+  <div class="dashboard-grid" id="statsGrid"></div>
+
+  <!-- CATEGORY MANAGER -->
+  <div class="admin-section">
+    <div class="admin-section-header">
+      <h2>Category Manager</h2>
+      <span style="font-size:0.82rem;color:var(--text-dim)">Add or remove categories</span>
+    </div>
+    <div class="cat-list" id="catList"></div>
+    <div class="add-cat-row">
+      <input type="text" id="newCatInput" placeholder="New category name..." maxlength="30"
+        onkeydown="if(event.key==='Enter') addCategory()">
+      <button class="btn btn-primary btn-sm" onclick="addCategory()">+ Add</button>
+    </div>
+  </div>
+
+  <!-- ALL NOTICES TABLE -->
+  <div class="admin-section">
+    <div class="admin-section-header">
+      <h2>All Notices</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-danger btn-sm" onclick="deleteExpired()">Delete Expired</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteAll()">Clear All</button>
+      </div>
+    </div>
+
+    <div class="admin-search">
+      <input type="text" id="adminSearch" placeholder="Search notices..." oninput="renderTable()">
+      <select id="adminCatFilter" onchange="renderTable()"><option value="">All Categories</option></select>
+      <select id="adminStatusFilter" onchange="renderTable()">
+        <option value="">All Status</option>
+        <option value="active">Active</option>
+        <option value="expired">Expired</option>
+        <option value="scheduled">Scheduled</option>
+      </select>
+      <select id="adminTypeFilter" onchange="renderTable()">
+        <option value="">All Types</option>
+        <option value="image">Image</option>
+        <option value="text">Text</option>
+        <option value="voice">Voice</option>
+        <option value="video">Video</option>
+      </select>
+    </div>
+
+    <div id="noticeTableWrap">
+      <table class="notice-table">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Category</th>
+            <th>Type</th>
+            <th>Created</th>
+            <th>Expiry</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="noticeTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script src="app.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    // Guard: only admin
+    if (!isAdmin()) { location.href = 'login.html'; return; }
+    loadStats();
+    renderCategories();
+    renderCatFilters();
+    renderTable();
+  });
+
+  function getStatus(notice) {
+    if (isExpired(notice)) return 'expired';
+    if (isScheduled(notice)) return 'scheduled';
+    return 'active';
+  }
+
+  function loadStats() {
+    const all = getNotices();
+    const active = all.filter(n => getStatus(n) === 'active').length;
+    const expired = all.filter(n => getStatus(n) === 'expired').length;
+    const scheduled = all.filter(n => getStatus(n) === 'scheduled').length;
+    document.getElementById('statsGrid').innerHTML = `
+      <div class="stat-card accent"><div class="icon">Total</div><div class="num">${all.length}</div><div class="label">Notices</div></div>
+      <div class="stat-card success"><div class="icon">Live</div><div class="num">${active}</div><div class="label">Active</div></div>
+      <div class="stat-card danger"><div class="icon">Past</div><div class="num">${expired}</div><div class="label">Expired</div></div>
+      <div class="stat-card warn"><div class="icon">Pending</div><div class="num">${scheduled}</div><div class="label">Scheduled</div></div>
+      <div class="stat-card"><div class="icon">Tags</div><div class="num">${CATEGORIES.length}</div><div class="label">Categories</div></div>
+    `;
+  }
+
+  function renderCategories() {
+    document.getElementById('catList').innerHTML = CATEGORIES.map((c, i) => `
+      <div class="cat-chip">
+        ${c}
+        <button class="remove-cat" onclick="removeCategory(${i})" title="Remove">x</button>
+      </div>`).join('');
+  }
+
+  function renderCatFilters() {
+    const sel = document.getElementById('adminCatFilter');
+    sel.innerHTML = '<option value="">All Categories</option>' +
+      CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('');
+  }
+
+  function addCategory() {
+    const input = document.getElementById('newCatInput');
+    const name = input.value.trim();
+    if (!name) return;
+    if (CATEGORIES.includes(name)) { toast('Category already exists', 'error'); return; }
+    CATEGORIES.push(name);
+    input.value = '';
+    renderCategories(); renderCatFilters(); toast(`Category "${name}" added`);
+  }
+
+  function removeCategory(index) {
+    const name = CATEGORIES[index];
+    if (!confirm(`Remove category "${name}"?`)) return;
+    CATEGORIES.splice(index, 1);
+    renderCategories(); renderCatFilters(); renderTable(); toast('Category removed');
+  }
+
+  function renderTable() {
+    const search = document.getElementById('adminSearch').value.toLowerCase();
+    const cat = document.getElementById('adminCatFilter').value;
+    const status = document.getElementById('adminStatusFilter').value;
+    const type = document.getElementById('adminTypeFilter').value;
+
+    let notices = getNotices();
+    if (search) notices = notices.filter(n => n.title.toLowerCase().includes(search));
+    if (cat)    notices = notices.filter(n => n.category === cat);
+    if (type)   notices = notices.filter(n => n.type === type);
+    if (status) notices = notices.filter(n => getStatus(n) === status);
+    notices.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    const tbody = document.getElementById('noticeTableBody');
+    if (notices.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7"><div class="no-data"><div class="icon">—</div>No notices found</div></td></tr>`;
+      return;
+    }
+    tbody.innerHTML = notices.map(n => {
+      const s = getStatus(n);
+      const days = daysUntilExpiry(n);
+      const expiryText = n.expiryDate
+        ? `${formatDate(n.expiryDate)}${days !== null && days <= 3 ? ` <span style="color:#b8860b">(${days}d left)</span>` : ''}` : '—';
+      return `
+        <tr>
+          <td data-label="Title"><strong>${n.title}</strong></td>
+          <td data-label="Category"><span class="badge ${categoryBadgeClass(n.category)}">${n.category}</span></td>
+          <td data-label="Type"><span class="type-badge type-${n.type}">${n.type}</span></td>
+          <td data-label="Created">${formatDate(n.createdAt)}</td>
+          <td data-label="Expiry">${expiryText}</td>
+          <td data-label="Status"><span class="status-chip status-${s}">${s}</span></td>
+          <td data-label="Action"><button class="btn btn-danger btn-sm" onclick="adminDeleteNotice('${n.id}')">Delete</button></td>
+        </tr>`;
+    }).join('');
+    loadStats();
+  }
+
+  function adminDeleteNotice(id) {
+    if (!confirm('Delete this notice?')) return;
+    saveNotices(getNotices().filter(n => n.id !== id));
+    toast('Notice deleted'); renderTable(); loadStats();
+  }
+
+  function deleteExpired() {
+    const notices = getNotices();
+    const filtered = notices.filter(n => !isExpired(n));
+    const count = notices.length - filtered.length;
+    if (count === 0) { toast('No expired notices found', 'info'); return; }
+    if (!confirm(`Delete ${count} expired notice(s)?`)) return;
+    saveNotices(filtered); toast(`${count} expired notice(s) deleted`); renderTable(); loadStats();
+  }
+
+  function deleteAll() {
+    const count = getNotices().length;
+    if (count === 0) { toast('No notices to delete', 'info'); return; }
+    if (!confirm(`Delete ALL ${count} notices permanently?`)) return;
+    saveNotices([]); toast('All notices cleared'); renderTable(); loadStats();
+  }
+</script>
+</body>
+</html>
